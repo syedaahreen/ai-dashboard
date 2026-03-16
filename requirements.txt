@@ -1,0 +1,9 @@
+flask
+pandas
+numpy
+openpyxl
+python-dotenv
+groq
+scikit-learn
+reportlab
+gunicorn

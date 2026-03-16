@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="logo">⚡ AI BI Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <span id="filename-display">No file uploaded</span>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- UPLOAD SECTION -->
+    <div class="upload-section">
+      <div class="upload-box" id="upload-box">
+        <p class="upload-icon">📂</p>
+        <p class="upload-text">Drag & drop your CSV file here</p>
+        <p class="upload-sub">or</p>
+        <label class="upload-btn" for="csv-input">Browse File</label>
+        <input type="file" id="csv-input" accept=".csv" hidden />
+      </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-section" id="kpi-section" style="display:none;">
+      <div class="kpi-card">
+        <p class="kpi-label">Total Rows</p>
+        <p class="kpi-value" id="kpi-rows">0</p>
+      </div>
+      <div class="kpi-card">
+        <p class="kpi-label">Total Columns</p>
+        <p class="kpi-value" id="kpi-cols">0</p>
+      </div>
+      <div class="kpi-card">
+        <p class="kpi-label">Numeric Columns</p>
+        <p class="kpi-value" id="kpi-numeric">0</p>
+      </div>
+      <div class="kpi-card">
+        <p class="kpi-label">Missing Values</p>
+        <p class="kpi-value" id="kpi-missing">0</p>
+      </div>
+    </div>
+
+    <!-- CHARTS SECTION -->
+    <div class="charts-section" id="charts-section" style="display:none;">
+
+      <!-- Chart Type Buttons -->
+      <div class="chart-selector">
+        <button class="chart-type-btn active" onclick="switchChart('bar', this)">📊 Bar</button>
+        <button class="chart-type-btn" onclick="switchChart('line', this)">📈 Line</button>
+        <button class="chart-type-btn" onclick="switchChart('scatter', this)">🔵 Scatter</button>
+        <button class="chart-type-btn" onclick="switchChart('histogram', this)">📉 Histogram</button>
+      </div>
+
+      <!-- Two Charts Side by Side -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <p class="chart-title" id="main-chart-title">📊 Column Averages</p>
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="chart-card">
+          <p class="chart-title">🥧 Data Composition</p>
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- DATA TABLE -->
+    <div class="table-section" id="table-section" style="display:none;">
+      <p class="section-title">📋 Data Preview</p>
+      <div class="table-wrapper">
+        <table id="data-table">
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TREND PREDICTION SECTION -->
+    <div class="trend-section" id="trend-section" style="display:none;">
+      <p class="section-title">🔮 Trend Prediction (ML)</p>
+
+      <div class="trend-controls">
+        <select id="trend-col">
+          <option value="">-- Select a Column --</option>
+        </select>
+        <button class="trend-btn" onclick="predictTrend()">
+          🔮 Predict Next 5 Values
+        </button>
+      </div>
+
+      <div class="chart-card" id="trend-chart-card" style="display:none;">
+        <p class="chart-title">📈 Actual vs Predicted</p>
+        <canvas id="trendChart"></canvas>
+      </div>
+
+      <div id="trend-message" class="trend-message" style="display:none;"></div>
+    </div>
+
+    <!-- EXPORT BUTTON -->
+    <div class="export-section" id="export-section" style="display:none;">
+      <button class="export-btn" onclick="exportPDF()">
+        📄 Export PDF Report
+      </button>
+    </div>
+    <!-- DATA CLEANING SECTION -->
+    <div class="clean-section" id="clean-section" style="display:none;">
+      <p class="section-title">🧹 Data Cleaning Tool</p>
+
+      <div class="clean-grid">
+
+        <div class="clean-card">
+          <p class="clean-label">Missing Values</p>
+          <p class="clean-value" id="clean-missing">0</p>
+          <button class="clean-btn" onclick="fixMissing()">
+            Fix — Fill with Average
+          </button>
+        </div>
+
+        <div class="clean-card">
+          <p class="clean-label">Duplicate Rows</p>
+          <p class="clean-value" id="clean-dupes">0</p>
+          <button class="clean-btn" onclick="fixDuplicates()">
+            Fix — Remove Duplicates
+          </button>
+        </div>
+
+        <div class="clean-card">
+          <p class="clean-label">Text Columns</p>
+          <p class="clean-value" id="clean-text">0</p>
+          <button class="clean-btn" onclick="fixText()">
+            Fix — Trim Whitespace
+          </button>
+        </div>
+
+      </div>
+
+      <div id="clean-message" class="clean-message" style="display:none;"></div>
+
+    </div>
+
+    <!-- COMPARE CSV SECTION -->
+    <div class="compare-section" id="compare-section" style="display:none;">
+      <p class="section-title">⚖️ Compare 2 CSV Files</p>
+
+      <div class="compare-upload-grid">
+
+        <div class="compare-upload-box">
+          <p class="compare-label">📄 File 1 (already uploaded)</p>
+          <p class="compare-filename" id="compare-file1-name">
+            No file yet
+          </p>
+        </div>
+
+        <div class="compare-upload-box">
+          <p class="compare-label">📄 File 2</p>
+          <label class="upload-btn" for="csv-input-2">
+            Browse File 2
+          </label>
+          <input type="file" id="csv-input-2" accept=".csv" hidden />
+          <p class="compare-filename" id="compare-file2-name">
+            No file selected
+          </p>
+        </div>
+
+      </div>
+
+      <button class="compare-btn" id="compare-btn"
+        onclick="compareFiles()" style="display:none;">
+        ⚖️ Compare Now
+      </button>
+
+      <div id="compare-results" style="display:none;">
+
+        <div class="compare-kpi-grid" id="compare-kpi-grid"></div>
+
+        <div class="charts-grid" style="margin-top:16px;">
+          <div class="chart-card">
+            <p class="chart-title">📊 File 1 — Column Averages</p>
+            <canvas id="compareChart1"></canvas>
+          </div>
+          <div class="chart-card">
+            <p class="chart-title">📊 File 2 — Column Averages</p>
+            <canvas id="compareChart2"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI CHAT SECTION -->
+    <div class="chat-section" id="chat-section" style="display:none;">
+      <p class="section-title">🤖 Ask AI About Your Data</p>
+      <div class="chat-box" id="chat-box">
+        <div class="chat-msg ai">
+          Hello! Upload a CSV and I'll help you analyze it. Ask me anything! 👋
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chat-input"
+          placeholder="e.g. Which column has the highest average?" />
+        <button onclick="askAI()">Ask ➤</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
